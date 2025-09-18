@@ -1,0 +1,73 @@
+{
+  "info": {
+    "name": "file",
+    "version": "1.0.0",
+    "author": "Mustang",
+    "description": "This is a Lumen backend plugin that provides basic file services, supports lazy loading mode and expands whitelists",
+    "organization": "ylbsoft",
+    "dependencies": [],
+    "events": ["file.created", "file.modified", "file.deleted"],
+    "commands": ["dir_info", "get_file_info", "process_file"],
+    "requested_permissions": [
+      {
+        "FileSystem": {
+          "allowed_paths": ["/tmp"],
+          "denied_paths": ["/etc", "/sys"],
+          "operations": ["Read", "Write"]
+        }
+      }
+    ]
+  },
+  "permissions": {
+    "filesystem": {
+      "allowed_paths": ["/tmp"],
+      "denied_paths": ["/etc", "/sys", "/proc"],
+      "allowed_operations": ["read"],
+      "allow_temp_access": true,
+      "max_file_size": 10485760
+    },
+    "network": {
+      "allowed_domains": [],
+      "denied_domains": ["localhost", "127.0.0.1"],
+      "allowed_protocols": ["https"],
+      "max_connections": 5,
+      "request_timeout": 30
+    },
+    "system_command": {
+      "allowed_commands": [],
+      "denied_commands": ["rm", "rmdir", "del"],
+      "max_execution_time": 30,
+      "allow_interactive": false
+    },
+    "event_listening": {
+      "allowed_events": [],
+      "denied_events": ["system.*"],
+      "max_processing_time": 5000
+    },
+    "strict_mode": true
+  },
+  "runtime": {
+    "max_memory": 104857600,
+    "max_cpu_percent": 50.0,
+    "max_threads": 10,
+    "debug_mode": false,
+    "log_level": "info",
+    "enable_profiling": false
+  },
+  "dependencies": {
+    "required_plugins": [],
+    "optional_plugins": [],
+    "system_dependencies": [],
+    "min_lumen_version": "1.0.0",
+    "max_lumen_version": null,
+    "dependency_graph": {
+      "nodes": [],
+      "edges": [],
+      "topological_order": [],
+      "has_cycle": false
+    },
+    "whitelist_organizations": ["lumen", "lumen"],
+    "blacklist_organizations": ["malicious-org", "untrusted-org"]
+  },
+  "metadata": {}
+}
