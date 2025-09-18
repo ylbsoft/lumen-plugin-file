@@ -1,0 +1,30 @@
+# Cargo 交叉编译配置
+
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"
+ar = "x86_64-w64-mingw32-ar"
+
+[target.x86_64-unknown-linux-gnu]
+linker = "gcc"
+ar = "ar"
+
+[target.aarch64-apple-darwin]
+linker = "clang"
+ar = "ar"
+
+# 环境变量配置
+[env]
+# Windows 交叉编译
+CC_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-gcc"
+CXX_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-g++"
+AR_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-ar"
+
+# Linux 交叉编译
+CC_x86_64_unknown_linux_gnu = "gcc"
+CXX_x86_64_unknown_linux_gnu = "g++"
+AR_x86_64_unknown_linux_gnu = "ar"
+
+# macOS 交叉编译
+CC_aarch64_apple_darwin = "clang"
+CXX_aarch64_apple_darwin = "clang++"
+AR_aarch64_apple_darwin = "ar"

@@ -1,0 +1,27 @@
+{
+  "target": {
+    "x86_64-pc-windows-gnu": {
+      "linker": "x86_64-w64-mingw32-gcc",
+      "ar": "x86_64-w64-mingw32-ar"
+    },
+    "x86_64-unknown-linux-gnu": {
+      "linker": "gcc",
+      "ar": "ar"
+    },
+    "aarch64-apple-darwin": {
+      "linker": "clang",
+      "ar": "ar"
+    }
+  },
+  "env": {
+    "CC_x86_64_pc_windows_gnu": "x86_64-w64-mingw32-gcc",
+    "CXX_x86_64_pc_windows_gnu": "x86_64-w64-mingw32-g++",
+    "AR_x86_64_pc_windows_gnu": "x86_64-w64-mingw32-ar",
+    "CC_x86_64_unknown_linux_gnu": "gcc",
+    "CXX_x86_64_unknown_linux_gnu": "g++",
+    "AR_x86_64_unknown_linux_gnu": "ar",
+    "CC_aarch64_apple_darwin": "clang",
+    "CXX_aarch64_apple_darwin": "clang++",
+    "AR_aarch64_apple_darwin": "ar"
+  }
+}

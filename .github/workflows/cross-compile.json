@@ -1,0 +1,124 @@
+{
+  "name": "Cross Compile File Plugin",
+  "on": {
+    "push": {
+      "branches": ["main", "develop"],
+      "tags": ["v*"]
+    },
+    "pull_request": {
+      "branches": ["main"]
+    }
+  },
+  "jobs": {
+    "build": {
+      "runs-on": "${{ matrix.os }}",
+      "strategy": {
+        "matrix": {
+          "include": [
+            {
+              "os": "ubuntu-latest",
+              "target": "x86_64-unknown-linux-gnu",
+              "artifact": "libfile.so"
+            },
+            {
+              "os": "windows-latest",
+              "target": "x86_64-pc-windows-gnu",
+              "artifact": "libfile.dll"
+            },
+            {
+              "os": "macos-latest",
+              "target": "aarch64-apple-darwin",
+              "artifact": "libfile.dylib"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@v4"
+        },
+        {
+          "name": "Install Rust",
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "targets": "${{ matrix.target }}"
+          }
+        },
+        {
+          "name": "Install dependencies (Ubuntu)",
+          "if": "matrix.os == 'ubuntu-latest'",
+          "run": "sudo apt-get update\nsudo apt-get install -y gcc-multilib"
+        },
+        {
+          "name": "Install dependencies (Windows)",
+          "if": "matrix.os == 'windows-latest'",
+          "run": "rustup target add x86_64-pc-windows-gnu\nrustup toolchain install stable-x86_64-pc-windows-gnu"
+        },
+        {
+          "name": "Install dependencies (macOS)",
+          "if": "matrix.os == 'macos-latest'",
+          "run": "rustup target add aarch64-apple-darwin\nrustup toolchain install stable-aarch64-apple-darwin"
+        },
+        {
+          "name": "Build plugin",
+          "run": "cargo build --release --target ${{ matrix.target }}"
+        },
+        {
+          "name": "Create distribution directory",
+          "run": "mkdir -p dist\ncp target/${{ matrix.target }}/release/${{ matrix.artifact }} dist/"
+        },
+        {
+          "name": "Copy configuration files",
+          "run": "cp config/plugin.json dist/\ncp README.md dist/\ncp examples/frontend_usage.ts dist/"
+        },
+        {
+          "name": "Create install script",
+          "run": "cat > dist/install.sh << 'EOF'\n#!/bin/bash\nPLUGIN_DIR=\"$HOME/.lumen/plugins\"\nmkdir -p \"$PLUGIN_DIR\"\n\ncase \"$(uname -s)\" in\n  Darwin*)\n    if [[ $(uname -m) == \"arm64\" ]]; then\n      PLUGIN_FILE=\"libfile.dylib\"\n    else\n      PLUGIN_FILE=\"libfile.dylib\"\n    fi\n    ;;\n  Linux*)\n    PLUGIN_FILE=\"libfile.so\"\n    ;;\n  CYGWIN*|MINGW*|MSYS*)\n    PLUGIN_FILE=\"libfile.dll\"\n    ;;\n  *)\n    echo \"不支持的操作系统: $(uname -s)\"\n    exit 1\n    ;;\nesac\n\nif [ -f \"$PLUGIN_FILE\" ]; then\n  cp \"$PLUGIN_FILE\" \"$PLUGIN_DIR/\"\n  cp \"plugin.json\" \"$PLUGIN_DIR/\"\n  echo \"✅ File 插件安装成功到: $PLUGIN_DIR\"\nelse\n  echo \"❌ 找不到适合当前平台的插件文件\"\n  exit 1\nfi\nEOF\nchmod +x dist/install.sh"
+        },
+        {
+          "name": "Create Windows install script",
+          "if": "matrix.os == 'windows-latest'",
+          "run": "cat > dist/install.bat << 'EOF'\n@echo off\nset PLUGIN_DIR=%USERPROFILE%\\.lumen\\plugins\nif not exist \"%PLUGIN_DIR%\" mkdir \"%PLUGIN_DIR%\"\n\nif exist \"libfile.dll\" (\n  copy \"libfile.dll\" \"%PLUGIN_DIR%\\\"\n  copy \"plugin.json\" \"%PLUGIN_DIR%\\\"\n  echo ✅ File 插件安装成功到: %PLUGIN_DIR%\n) else (\n  echo ❌ 找不到 Windows 插件文件\n  exit /b 1\n)\nEOF"
+        },
+        {
+          "name": "Upload artifacts",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "file-plugin-${{ matrix.target }}",
+            "path": "dist/",
+            "retention-days": 30
+          }
+        }
+      ]
+    },
+    "package": {
+      "needs": "build",
+      "runs-on": "ubuntu-latest",
+      "if": "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')",
+      "steps": [
+        {
+          "name": "Download all artifacts",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "path": "artifacts"
+          }
+        },
+        {
+          "name": "Create release package",
+          "run": "mkdir -p release\nVERSION=${GITHUB_REF#refs/tags/}\n\n# 创建统一的分发包\nmkdir -p \"release/file-plugin-${VERSION}\"\n\n# 复制各平台的插件文件\ncp artifacts/file-plugin-x86_64-unknown-linux-gnu/* \"release/file-plugin-${VERSION}/\" 2>/dev/null || true\ncp artifacts/file-plugin-x86_64-pc-windows-gnu/* \"release/file-plugin-${VERSION}/\" 2>/dev/null || true\ncp artifacts/file-plugin-aarch64-apple-darwin/* \"release/file-plugin-${VERSION}/\" 2>/dev/null || true\n\n# 创建压缩包\ncd release\ntar -czf \"file-plugin-${VERSION}.tar.gz\" \"file-plugin-${VERSION}\"\nzip -r \"file-plugin-${VERSION}.zip\" \"file-plugin-${VERSION}\""
+        },
+        {
+          "name": "Create GitHub Release",
+          "uses": "softprops/action-gh-release@v1",
+          "with": {
+            "files": "release/file-plugin-*.tar.gz\nrelease/file-plugin-*.zip",
+            "generate_release_notes": true
+          },
+          "env": {
+            "GITHUB_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
+          }
+        }
+      ]
+    }
+  }
+}

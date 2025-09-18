@@ -26,3 +26,26 @@ tokio-test = "0.4"
 
 [build-dependencies]
 tauri-build = { version = "2.0", features = [] }
+
+# 交叉编译配置
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"
+
+[target.x86_64-unknown-linux-gnu]
+linker = "gcc"
+
+[target.aarch64-apple-darwin]
+linker = "clang"
+
+# 发布配置
+[profile.release]
+# 优化设置
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# 减小二进制文件大小
+[profile.release.package."*"]
+opt-level = 3
